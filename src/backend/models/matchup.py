@@ -25,11 +25,11 @@ class CategoryVerdict(BaseModel):
         description="Slug/name of the winning fighter in this category, or 'DRAW'"
     )
     reasoning: str = Field(
-        description="Strict physical or tactical reasoning justifying the category verdict"
+        description="Strict physical and tactical reasoning. MUST explicitly reference and compare the specific named feats, metrics, and receipts from both fighters' profiles (e.g. citing feat titles and proof directly)."
     )
     key_receipt: Optional[str] = Field(
         None,
-        description="Decisive feat title or quote supporting this verdict",
+        description="The decisive feat title and metric citation comparing the receipts (e.g. \"Fighter 1: 'Feat Title' (Metric) vs Fighter 2: 'Feat Title' (Metric)\"). Must be populated whenever feats exist for this category.",
     )
 
 

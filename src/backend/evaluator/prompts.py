@@ -47,7 +47,8 @@ RULE 3: WEAKNESS & ANTI-FEAT INTEGRATION
 - If a character has low piercing durability, susceptibility to biological disease, stamina depletion, or vulnerability when their guard is down, an opponent with the capability to exploit this weakness WILL exploit it.
 
 ================================================================================
-RULE 4: 10-CATEGORY MATRIX STRICTNESS
+================================================================================
+RULE 4: 10-CATEGORY MATRIX STRICTNESS & EXPLICIT FEAT REFERENCING
 ================================================================================
 - Evaluate and adjudicate all 10 powerscaling categories individually:
   1. Strength
@@ -60,6 +61,12 @@ RULE 4: 10-CATEGORY MATRIX STRICTNESS
   8. Range
   9. Agility_Mobility
   10. Weaknesses_AntiFeats
+
+- CRITICAL: IN EVERY CATEGORY VERDICT'S REASONING, YOU MUST EXPLICITLY REFERENCE AND NAME THE SPECIFIC FEATS from both fighters' profiles:
+  * Quote the Feat Title and cite the exact verified metric or proof (e.g., "Thor's feat 'Planetary Striking' (2.24e+32 Joules: strikes with enough force to shatter a small planet) completely outclasses Goku's feat 'Lifting/Moving in High Gravity' (superhuman weight moving in 10x Earth gravity)").
+  * Do NOT provide abstract conclusions without feat citations.
+  * Populate `key_receipt` in format: "Fighter 1: '[Feat Title]' ([Metric]) vs Fighter 2: '[Feat Title]' ([Metric])". Whenever either fighter has verified feats in that category, `key_receipt` must NEVER be null.
+  * In `deciding_factors` and `objective_summary`, explicitly cite the decisive feat names and receipts that dictated the victory or speedblitz.
 
 ================================================================================
 ARENA FIGHT SCRIPT GENERATION:
@@ -98,7 +105,9 @@ FIGHTER 2 (Defender): {fighter_2_slug}
 
 INSTRUCTIONS:
 1. Compare physical metrics (Joules, m/s, meters) and decide each of the 10 matrix categories.
-2. Check for speedblitz conditions: if one fighter has a massive velocity edge and the other lacks passive defense, enforce the speedblitz kill/KO.
-3. Check for equipment disarm conditions and exploit of verified weaknesses.
-4. Provide the complete `MatchupResult` object, including the pipe-delimited `fight_script` in the `fight_script` field.
+2. CRITICAL: IN EVERY CATEGORY VERDICT'S `reasoning`, EXPLICITLY NAME AND CITE THE SPECIFIC FEATS, titles, metrics, and receipts from each fighter's profile.
+3. Populate `key_receipt` for each category comparing the decisive feats (e.g. "Fighter 1: 'Feat Title' (Metric) vs Fighter 2: 'Feat Title' (Metric)").
+4. Check for speedblitz conditions: if one fighter has a massive velocity edge and the other lacks passive defense, enforce the speedblitz kill/KO citing the specific speed feat.
+5. Check for equipment disarm conditions and exploit of verified weaknesses.
+6. Provide the complete `MatchupResult` object, including the pipe-delimited `fight_script` in the `fight_script` field.
 """
