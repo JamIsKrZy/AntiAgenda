@@ -127,6 +127,7 @@ The `aggregated_stats` column in `character_versions` must store a compact, quer
 - Atomic commit:
   - Within a single transaction:
     1. Insert rows into `feats` (`version_id`, `category`, `title`, `raw_proof`, `min_joules`, `min_speed_ms`, `min_range_m`, `metadata`).
+       - `metadata` JSONB stores feat metadata along with standardized scale fields: `{"energy_scale": ..., "speed_scale": ..., "range_scale": ..., "raw_energy_statement": ..., "raw_speed_statement": ..., "raw_range_statement": ..., "activation_type": ..., "activation_speed": ..., "durability_bypass": ..., "is_equipment": ...}`.
     2. Update `character_versions` setting `tier = $1` and `aggregated_stats = $2`.
     3. Commit transaction.
   - If any failure occurs, rollback cleanly without leaving orphaned feats.

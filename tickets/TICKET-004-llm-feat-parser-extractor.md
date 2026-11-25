@@ -202,6 +202,7 @@ class CharacterFeatExtractionResult(BaseModel):
 - [x] Anti-feats and weaknesses are explicitly captured under `Weaknesses_AntiFeats`.
 - [x] Equipment and weapons are extracted into the `equipment` array with `type`, `is_standard`, and `can_be_disarmed` attributes.
 - [x] Hax abilities extract `activation_type` (`Active`/`Passive`), `activation_speed`, and `durability_bypass` flags.
-- [x] Numerical statements (e.g. "shattered an island", "3x speed of sound") are extracted in raw fields for Stage 3 physics engine processing.
+- [x] Standardized physical scale enums (`EnergyScaleEnum`, `SpeedScaleEnum`, `RangeScaleEnum`) and canonical statement syntax (`<Value> <Unit> (<Context>)` / `<Benchmark> (<Context>)`) are generated for Stage 3 deterministic physics processing.
+- [x] Numerical statements (e.g. "shattered an island", "3x speed of sound") are extracted in raw fields and mapped to standard scales for Stage 3 physics engine processing.
 - [x] Handles malformed or empty thread data gracefully without crashing.
 - [x] Token usage is optimized using targeted prompt instructions.
