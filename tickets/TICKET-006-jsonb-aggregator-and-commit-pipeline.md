@@ -1,6 +1,6 @@
 # TICKET-006: JSONB Aggregator & Atomic Commit Pipeline (Stage 4)
 
-- **Status:** Open
+- **Status:** Completed
 - **Priority:** P0 (Core Pipeline)
 - **Component:** Pipeline / Aggregator (Stage 4)
 - **Spec Section:** [AntiAgenda Architecture Specification V3 - Section 3 (Stage 4) & Section 4](../docs/AntiAgenda%20Architecture%20Specification%20V3.md#3-end-to-end-ingestion--processing-pipeline)
@@ -149,8 +149,8 @@ The `aggregated_stats` column in `character_versions` must store a compact, quer
 ---
 
 ## 4. Acceptance Criteria
-- [ ] Successfully processes a sample raw skeleton into full feats and `aggregated_stats`.
-- [ ] `aggregated_stats` correctly embeds the `equipment` inventory and detailed `Hax_Abilities` entries with `activation_type` and `activation_speed`.
-- [ ] Database commit is strictly atomic; partial failures never leave orphaned feats.
-- [ ] Concurrent requests for the same unparsed character version do not trigger duplicate LLM runs or duplicate feat inserts.
-- [ ] Once committed, subsequent reads take <15ms directly from `character_versions`.
+- [x] Successfully processes a sample raw skeleton into full feats and `aggregated_stats`.
+- [x] `aggregated_stats` correctly embeds the `equipment` inventory and detailed `Hax_Abilities` entries with `activation_type` and `activation_speed`.
+- [x] Database commit is strictly atomic; partial failures never leave orphaned feats.
+- [x] Concurrent requests for the same unparsed character version do not trigger duplicate LLM runs or duplicate feat inserts.
+- [x] Once committed, subsequent reads take <15ms directly from `character_versions`.

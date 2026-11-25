@@ -381,7 +381,7 @@ async def atomic_commit_enriched_version(
                     (
                         vid,
                         f["category"],
-                        f["title"],
+                        str(f["title"])[:255],
                         f["raw_proof"],
                         f.get("min_joules"),
                         f.get("min_speed_ms"),
