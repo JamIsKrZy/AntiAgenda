@@ -1,6 +1,6 @@
 # TICKET-007: AntiAgenda Prompt Assembly & Battle Evaluation Engine
 
-- **Status:** Open
+- **Status:** Completed
 - **Priority:** P0 (Core Feature)
 - **Component:** Prompt Assembly / Evaluation Engine
 - **Spec Section:** [AntiAgenda Architecture Specification V3 - Section 6 (The AntiAgenda Prompt Assembly)](../docs/AntiAgenda%20Architecture%20Specification%20V3.md#6-the-antiagenda-prompt-assembly)
@@ -83,10 +83,10 @@ class MatchupResult(BaseModel):
 ---
 
 ## 4. Acceptance Criteria
-- [ ] Prompt accurately injects attacker and defender data without hallucinating stats.
-- [ ] Strictly follows the 4 Anti-Agenda rules in prompt execution.
-- [ ] Correctly flags speed blitzes when one candidate's `min_speed_ms` is orders of magnitude greater.
-- [ ] Speedblitz evaluation enforces `activation_type` and `activation_speed` (e.g. active hax with neural delay cannot trigger before an FTL physical attack).
-- [ ] Evaluates disarmable equipment dependencies when determining combat outcomes.
-- [ ] Explicitly incorporates anti-feats and weaknesses into the final verdict.
-- [ ] Returns validated Pydantic `MatchupResult` object.
+- [x] Prompt accurately injects attacker and defender data without hallucinating stats.
+- [x] Strictly follows the 4 Anti-Agenda rules in prompt execution.
+- [x] Correctly flags speed blitzes when one candidate's `min_speed_ms` is orders of magnitude greater.
+- [x] Speedblitz evaluation enforces `activation_type` and `activation_speed` (e.g. active hax with neural delay cannot trigger before an FTL physical attack).
+- [x] Evaluates disarmable equipment dependencies when determining combat outcomes.
+- [x] Explicitly incorporates anti-feats and weaknesses into the final verdict.
+- [x] Returns validated Pydantic `MatchupResult` object.
