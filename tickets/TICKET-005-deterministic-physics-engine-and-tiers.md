@@ -1,6 +1,6 @@
 # TICKET-005: Deterministic Physics Engine & Tier Derivation (Stage 3)
 
-- **Status:** Open
+- **Status:** Completed
 - **Priority:** P0 (Core Pipeline)
 - **Component:** Physics Engine / Math Core (Stage 3)
 - **Spec Section:** [AntiAgenda Architecture Specification V3 - Section 3 (Stage 3) & Section 6](../docs/AntiAgenda%20Architecture%20Specification%20V3.md#3-end-to-end-ingestion--processing-pipeline)
@@ -105,9 +105,9 @@ Each calculator receives an `ExtractedFeat` object from Stage 2:
 ---
 
 ## 4. Acceptance Criteria
-- [ ] Calculations are 100% deterministic (same input produces identical numbers and tier every run).
-- [ ] Correctly parses canonical statement phrases (e.g. "10 megatons" -> $4.184 \times 10^{16} \text{ J}$, "Mach 20" -> $6,860 \text{ m/s}$).
-- [ ] Correctly falls back to `EnergyScaleEnum`, `SpeedScaleEnum`, and `RangeScaleEnum` when exact numerical quantities are omitted in the source narrative.
-- [ ] Tier classification properly categorizes characters based on quantitative stats and peak values.
-- [ ] No external API or LLM call is used in the physics engine.
-- [ ] Handles missing or `None` values gracefully without raising exceptions.
+- [x] Calculations are 100% deterministic (same input produces identical numbers and tier every run).
+- [x] Correctly parses canonical statement phrases (e.g. "10 megatons" -> $4.184 \times 10^{16} \text{ J}$, "Mach 20" -> $6,860 \text{ m/s}$).
+- [x] Correctly falls back to `EnergyScaleEnum`, `SpeedScaleEnum`, and `RangeScaleEnum` when exact numerical quantities are omitted in the source narrative.
+- [x] Tier classification properly categorizes characters based on quantitative stats and peak values.
+- [x] No external API or LLM call is used in the physics engine.
+- [x] Handles missing or `None` values gracefully without raising exceptions.
