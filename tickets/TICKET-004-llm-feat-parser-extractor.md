@@ -1,6 +1,6 @@
 # TICKET-004: LLM Feat Parser & 10-Category Structured Extractor (Stage 2)
 
-- **Status:** Open
+- **Status:** Completed
 - **Priority:** P0 (Core Pipeline)
 - **Component:** LLM Processing / Parser (Stage 2)
 - **Spec Section:** [AntiAgenda Architecture Specification V3 - Section 2 & Section 3 (Stage 2)](../docs/AntiAgenda%20Architecture%20Specification%20V3.md#3-end-to-end-ingestion--processing-pipeline)
@@ -114,10 +114,10 @@ class CharacterFeatExtractionResult(BaseModel):
 ---
 
 ## 4. Acceptance Criteria
-- [ ] Output feats strictly adhere to the 10 enum values without throwing validation errors.
-- [ ] Anti-feats and weaknesses are explicitly captured under `Weaknesses_AntiFeats`.
-- [ ] Equipment and weapons are extracted into the `equipment` array with `type`, `is_standard`, and `can_be_disarmed` attributes.
-- [ ] Hax abilities extract `activation_type` (`Active`/`Passive`), `activation_speed`, and `durability_bypass` flags.
-- [ ] Numerical statements (e.g. "shattered an island", "3x speed of sound") are extracted in raw fields for Stage 3 physics engine processing.
-- [ ] Handles malformed or empty thread data gracefully without crashing.
-- [ ] Token usage is optimized using targeted prompt instructions.
+- [x] Output feats strictly adhere to the 10 enum values without throwing validation errors.
+- [x] Anti-feats and weaknesses are explicitly captured under `Weaknesses_AntiFeats`.
+- [x] Equipment and weapons are extracted into the `equipment` array with `type`, `is_standard`, and `can_be_disarmed` attributes.
+- [x] Hax abilities extract `activation_type` (`Active`/`Passive`), `activation_speed`, and `durability_bypass` flags.
+- [x] Numerical statements (e.g. "shattered an island", "3x speed of sound") are extracted in raw fields for Stage 3 physics engine processing.
+- [x] Handles malformed or empty thread data gracefully without crashing.
+- [x] Token usage is optimized using targeted prompt instructions.
