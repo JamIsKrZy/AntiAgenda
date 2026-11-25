@@ -17,9 +17,12 @@ from google.genai.errors import APIError
 
 from src.backend.models.feat import (
     CharacterFeatExtractionResult,
+    EnergyScaleEnum,
     EquipmentItem,
     ExtractedFeat,
     FeatCategoryEnum,
+    RangeScaleEnum,
+    SpeedScaleEnum,
 )
 
 load_dotenv()
@@ -40,9 +43,23 @@ You must categorize every extracted feat into EXACTLY one of these 10 unified ca
 9. "Agility_Mobility" - Flight, acrobatics, teleportation, evasion, phasing.
 10. "Weaknesses_AntiFeats" - Exploitable vulnerabilities, anti-feats, stamina drains, limits, kryptonite factors.
 
-CRITICAL INSTRUCTIONS:
+CRITICAL INSTRUCTIONS FOR DETERMINISTIC PHYSICS STANDARDIZATION:
 - Objective Feats Only: Filter out poetic metaphor and hyperbole (e.g. "strikes with the rage of a thousand suns" is NOT 1000 suns unless literally demonstrated).
-- Raw Quantitative Metrics: Whenever a feat specifies an energy or destructive statement (e.g. "destroyed a mountain", "100 megatons"), speed statement (e.g. "Mach 5", "dodged lightning", "3x speed of light"), or range statement (e.g. "10 km", "planetary"), populate `raw_energy_statement`, `raw_speed_statement`, and `raw_range_statement` verbatim so the downstream physics engine can compute metric units.
+- Strict Canonical Raw Syntax:
+  Always format quantitative statements in standard canonical syntax so the downstream deterministic physics engine can parse them without regex failure:
+  * Energy/AP: "<Value> <Unit> (<Context>)" or "<Benchmark_Keyword> (<Context>)"
+    Examples: "50 megatons (TNT equivalent)", "1.5e15 Joules (laser beam)", "Mountain (pulverized Mount Fuji)", "City (flattened city center)".
+  * Speed: "<Value> <Unit> (<Context>)" or "<Benchmark_Keyword> (<Context>)"
+    Examples: "Mach 25 (reaction speed dodging lightning)", "1500 m/s (bullet velocity)", "0.5 c (half light speed)", "3x FTL (faster than light travel)", "Supersonic (bullet-timing)".
+  * Range: "<Value> <Unit> (<Context>)" or "<Benchmark_Keyword> (<Context>)"
+    Examples: "10 kilometers (domain radius)", "500 meters (sniper shot)", "Planetary (Earth-spanning barrier)", "Melee (sword blade length)".
+- Standard Scale Enums (Mandatory when applicable):
+  * Whenever an energy/AP/destruction feat is extracted, ALWAYS set `energy_scale` to the matching enum:
+    Wall, Small_Building, Building, Large_Building, City_Block, Multi_City_Block, Town, City, Mountain, Island, Country, Continent, Moon, Planet, Large_Planet, Star, Solar_System, Multi_Solar_System, Galaxy, Multi_Galaxy, Universe, Multiverse, Complex_Multiverse, Outerverse.
+  * Whenever a speed feat is extracted, ALWAYS set `speed_scale` to the matching enum:
+    Below_Average_Human, Normal_Human, Athletic_Human, Peak_Human, Superhuman, Subsonic (Mach 0.1-0.8), Transonic (Mach 0.8-1.0), Supersonic (Mach 1-5), Hypersonic (Mach 5-10), High_Hypersonic (Mach 10-25), Massively_Hypersonic (Mach 25-1000), Sub_Relativistic (1-5% c), Relativistic (5-99% c), Speed_of_Light (1 c), FTL (1-10 c), Massively_FTL (>10 c), Infinite, Immeasurable, Irrelevant.
+  * Whenever a range feat is extracted, ALWAYS set `range_scale` to the matching enum:
+    Melee (<2m), Extended_Melee (2-10m), Tens_of_Meters (10-100m), Hundreds_of_Meters (100-1000m), Kilometers (1-10km), Tens_of_Kilometers (10-100km), Hundreds_of_Kilometers (100-1000km), Planetary, Interplanetary, Stellar, Interstellar, Galactic, Intergalactic, Universal, Multiversal, Interdimensional.
 - Hax Attributes: For abilities under `Hax_Abilities`, specify `activation_type` ("Active", "Passive", or "Triggered"), `activation_speed` (e.g. "Instant / Speed of thought", "Passive / Constant"), and set `durability_bypass=True` if it bypasses conventional physical defense.
 - Equipment: Identify weapons, armor, artifacts, or gear into the `equipment` list with `type`, `is_standard`, `can_be_disarmed`, and set `is_equipment=True` + `equipment_name` on feats performed using that gear.
 - Anti-Feats & Weaknesses: Always actively look for limitations, time limits, conditions, and vulnerabilities. Never leave `Weaknesses_AntiFeats` empty if any restriction exists in the text.
@@ -55,7 +72,8 @@ class LLMFeatParser:
     DEFAULT_MODELS = [
         "gemini-3.5-flash",
         "gemini-3.8-flash",
-        "gemini-2.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.7-flash",
     ]
 
     def __init__(

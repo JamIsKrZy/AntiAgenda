@@ -55,13 +55,97 @@ class EquipmentItem(BaseModel):
     description: str = Field(description="Summary of the gear and what capabilities it provides")
     grants: List[str] = Field(default_factory=list, description="Abilities or stat boosts granted by this equipment")
 
+class EnergyScaleEnum(str, Enum):
+    Below_Human = "Below_Human"
+    Human = "Human"
+    Street = "Street"
+    Wall = "Wall"
+    Small_Building = "Small_Building"
+    Building = "Building"
+    Large_Building = "Large_Building"
+    City_Block = "City_Block"
+    Multi_City_Block = "Multi_City_Block"
+    Town = "Town"
+    City = "City"
+    Mountain = "Mountain"
+    Island = "Island"
+    Country = "Country"
+    Continent = "Continent"
+    Moon = "Moon"
+    Planet = "Planet"
+    Large_Planet = "Large_Planet"
+    Star = "Star"
+    Solar_System = "Solar_System"
+    Multi_Solar_System = "Multi_Solar_System"
+    Galaxy = "Galaxy"
+    Multi_Galaxy = "Multi_Galaxy"
+    Universe = "Universe"
+    Multiverse = "Multiverse"
+    Complex_Multiverse = "Complex_Multiverse"
+    Outerverse = "Outerverse"
+
+class SpeedScaleEnum(str, Enum):
+    Below_Average_Human = "Below_Average_Human"
+    Normal_Human = "Normal_Human"
+    Athletic_Human = "Athletic_Human"
+    Peak_Human = "Peak_Human"
+    Superhuman = "Superhuman"
+    Subsonic = "Subsonic"
+    Transonic = "Transonic"
+    Supersonic = "Supersonic"
+    Hypersonic = "Hypersonic"
+    High_Hypersonic = "High_Hypersonic"
+    Massively_Hypersonic = "Massively_Hypersonic"
+    Sub_Relativistic = "Sub_Relativistic"
+    Relativistic = "Relativistic"
+    Speed_of_Light = "Speed_of_Light"
+    FTL = "FTL"
+    Massively_FTL = "Massively_FTL"
+    Infinite = "Infinite"
+    Immeasurable = "Immeasurable"
+    Irrelevant = "Irrelevant"
+
+class RangeScaleEnum(str, Enum):
+    Melee = "Melee"
+    Extended_Melee = "Extended_Melee"
+    Tens_of_Meters = "Tens_of_Meters"
+    Hundreds_of_Meters = "Hundreds_of_Meters"
+    Kilometers = "Kilometers"
+    Tens_of_Kilometers = "Tens_of_Kilometers"
+    Hundreds_of_Kilometers = "Hundreds_of_Kilometers"
+    Planetary = "Planetary"
+    Interplanetary = "Interplanetary"
+    Stellar = "Stellar"
+    Interstellar = "Interstellar"
+    Galactic = "Galactic"
+    Intergalactic = "Intergalactic"
+    Universal = "Universal"
+    Multiversal = "Multiversal"
+    Interdimensional = "Interdimensional"
+
 class ExtractedFeat(BaseModel):
     category: FeatCategoryEnum
     title: str = Field(description="Concise description of the feat")
     raw_proof: str = Field(description="Direct narrative or quote/receipt from source text")
-    raw_energy_statement: Optional[str] = Field(None, description="E.g. 'destroyed a mountain', '50 megatons'")
-    raw_speed_statement: Optional[str] = Field(None, description="E.g. 'dodged lightning', 'Mach 5', 'faster than light'")
-    raw_range_statement: Optional[str] = Field(None, description="E.g. 'planetary reach', '10 meters'")
+
+    # Deterministic Physics Engine Standards: Canonical Syntax & Scale Enums
+    raw_energy_statement: Optional[str] = Field(
+        None, 
+        description="Canonical syntax: '<Value> <Unit> (<Context>)' or '<Benchmark> (<Context>)'. E.g. '50 megatons (TNT yield)', 'Mountain (pulverized Mount Fuji)'"
+    )
+    energy_scale: Optional[EnergyScaleEnum] = Field(None, description="Standardized destructive/energy benchmark tier")
+
+    raw_speed_statement: Optional[str] = Field(
+        None, 
+        description="Canonical syntax: '<Value> <Unit> (<Context>)' or '<Benchmark> (<Context>)'. E.g. 'Mach 25 (reaction dodging lightning)', '1500 m/s (bullet velocity)', '3x FTL (flight)'"
+    )
+    speed_scale: Optional[SpeedScaleEnum] = Field(None, description="Standardized velocity/speed benchmark rating")
+
+    raw_range_statement: Optional[str] = Field(
+        None, 
+        description="Canonical syntax: '<Value> <Unit> (<Context>)' or '<Benchmark> (<Context>)'. E.g. '10 km (domain radius)', '500 meters (sniper shot)', 'Planetary (Earth-wide)'"
+    )
+    range_scale: Optional[RangeScaleEnum] = Field(None, description="Standardized combat reach/distance benchmark rating")
     
     # Hax, Speedblitz, and Categorical Metadata
     activation_type: Optional[Literal["Active", "Passive", "Triggered"]] = Field(
