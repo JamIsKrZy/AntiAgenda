@@ -140,6 +140,10 @@ class ExtractedFeat(BaseModel):
         description="Canonical syntax: '<Value> <Unit> (<Context>)' or '<Benchmark> (<Context>)'. E.g. 'Mach 25 (reaction dodging lightning)', '1500 m/s (bullet velocity)', '3x FTL (flight)'"
     )
     speed_scale: Optional[SpeedScaleEnum] = Field(None, description="Standardized velocity/speed benchmark rating")
+    speed_type: Optional[Literal["Combat_Reaction", "Travel_Flight"]] = Field(
+        None,
+        description="Combat_Reaction (reaction time, dodging, close-quarters combat speed) or Travel_Flight (long-distance flight, travel propulsion)",
+    )
 
     raw_range_statement: Optional[str] = Field(
         None, 

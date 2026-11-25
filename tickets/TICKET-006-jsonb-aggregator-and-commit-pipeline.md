@@ -26,6 +26,10 @@ The `aggregated_stats` column in `character_versions` must store a compact, quer
   "metrics": {
     "peak_joules": 1.0e44,
     "peak_joules_descriptor": "Solar System Level",
+    "peak_reaction_speed_ms": 299792458.0,
+    "peak_reaction_speed_descriptor": "Speed of Light (1.0 c)",
+    "peak_travel_speed_ms": 2.99e10,
+    "peak_travel_speed_descriptor": "100x FTL (MFTL)",
     "peak_speed_ms": 2.99e10,
     "peak_speed_descriptor": "100x FTL (MFTL)",
     "peak_range_m": 1.5e11,

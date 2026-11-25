@@ -123,8 +123,23 @@ class CharacterTierResult(BaseModel):
     tier_enum: PowerTierEnum
     peak_joules: Optional[float] = Field(None, description="Maximum verified energy across offensive/defensive feats")
     peak_joules_descriptor: str = Field(description="Human-readable energy benchmark description")
-    peak_speed_ms: Optional[float] = Field(None, description="Maximum verified velocity in m/s")
-    peak_speed_descriptor: str = Field(description="Human-readable speed bracket (Mach, c, etc.)")
+
+    # Distinct Speed Metrics: Reaction Speed vs Travel Speed
+    peak_reaction_speed_ms: Optional[float] = Field(
+        None, description="Peak close-quarters combat reaction and dodging velocity in m/s"
+    )
+    peak_reaction_speed_descriptor: str = Field(
+        description="Human-readable reaction/combat speed bracket (Mach, c, etc.)"
+    )
+    peak_travel_speed_ms: Optional[float] = Field(
+        None, description="Peak long-distance propulsion/flight velocity in m/s"
+    )
+    peak_travel_speed_descriptor: str = Field(
+        description="Human-readable travel/flight speed bracket"
+    )
+    peak_speed_ms: Optional[float] = Field(None, description="Overall maximum speed (travel or combat) in m/s")
+    peak_speed_descriptor: str = Field(description="Overall maximum speed bracket")
+
     peak_range_m: Optional[float] = Field(None, description="Maximum verified combat reach in meters")
     peak_range_descriptor: str = Field(description="Human-readable range bracket (Melee, km, Planetary, etc.)")
     has_durability_bypass: bool = Field(False, description="True if character possesses verified durability-bypassing hax")
@@ -239,6 +254,10 @@ def classify_character_tier(feats: List[ExtractedFeat]) -> CharacterTierResult:
             tier_enum=PowerTierEnum.Unknown,
             peak_joules=None,
             peak_joules_descriptor="No verified feats",
+            peak_reaction_speed_ms=None,
+            peak_reaction_speed_descriptor="No verified reaction speed",
+            peak_travel_speed_ms=None,
+            peak_travel_speed_descriptor="No verified travel speed",
             peak_speed_ms=None,
             peak_speed_descriptor="No verified speed",
             peak_range_m=None,
@@ -250,6 +269,8 @@ def classify_character_tier(feats: List[ExtractedFeat]) -> CharacterTierResult:
 
     evaluated_list: List[EvaluatedFeat] = []
     peak_joules: Optional[float] = None
+    peak_reaction_speed: Optional[float] = None
+    peak_travel_speed: Optional[float] = None
     peak_speed: Optional[float] = None
     peak_range: Optional[float] = None
 
@@ -273,6 +294,22 @@ def classify_character_tier(feats: List[ExtractedFeat]) -> CharacterTierResult:
             if peak_speed is None or s > peak_speed:
                 peak_speed = s
 
+            # Determine whether feat is Combat_Reaction or Travel_Flight
+            stype = f.speed_type
+            if not stype:
+                title_and_proof = (f.title + " " + f.raw_proof + " " + (f.raw_speed_statement or "")).lower()
+                if any(w in title_and_proof for w in ["flight", "travel", "flew", "interstellar", "propulsion", "hyperdrive", "hyperspace"]):
+                    stype = "Travel_Flight"
+                else:
+                    stype = "Combat_Reaction"
+
+            if stype == "Combat_Reaction":
+                if peak_reaction_speed is None or s > peak_reaction_speed:
+                    peak_reaction_speed = s
+            else:
+                if peak_travel_speed is None or s > peak_travel_speed:
+                    peak_travel_speed = s
+
         if r is not None and f.category in range_categories:
             if peak_range is None or r > peak_range:
                 peak_range = r
@@ -287,6 +324,13 @@ def classify_character_tier(feats: List[ExtractedFeat]) -> CharacterTierResult:
             proof_lower = f.raw_proof.lower()
             if any(term in title_lower or term in proof_lower for term in ["concept", "reality warp", "erasure", "acausal"]):
                 hax_qualifiers.append(f"High-Tier Hax: {f.title}")
+
+    # Fallback cross-fill: if only one speed type was found, set baseline
+    if peak_reaction_speed is None and peak_travel_speed is not None:
+        # If only travel speed exists (e.g. MFTL flight), reaction speed defaults to peak if unspecified
+        peak_reaction_speed = peak_travel_speed
+    elif peak_travel_speed is None and peak_reaction_speed is not None:
+        peak_travel_speed = peak_reaction_speed
 
     # Map peak_joules to standard PowerTierEnum
     assigned_tier = PowerTierEnum.Tier_10_C
@@ -309,6 +353,10 @@ def classify_character_tier(feats: List[ExtractedFeat]) -> CharacterTierResult:
         tier_enum=assigned_tier,
         peak_joules=peak_joules,
         peak_joules_descriptor=format_energy_descriptor(peak_joules),
+        peak_reaction_speed_ms=peak_reaction_speed,
+        peak_reaction_speed_descriptor=format_speed_descriptor(peak_reaction_speed),
+        peak_travel_speed_ms=peak_travel_speed,
+        peak_travel_speed_descriptor=format_speed_descriptor(peak_travel_speed),
         peak_speed_ms=peak_speed,
         peak_speed_descriptor=format_speed_descriptor(peak_speed),
         peak_range_m=peak_range,

@@ -90,7 +90,7 @@ Each calculator receives an `ExtractedFeat` object from Stage 2:
   - `Tier 1: Complex Multiversal / Outerversal` (Hax-dominant)
 - Deterministic logic:
   - Takes the maximum verified `min_joules` across Strength and Power_AP feats.
-  - Takes peak `min_speed_ms`.
+  - Distinguishes and separates **Combat Reaction Speed** (`peak_reaction_speed_ms`, close-quarters dodging/reflexes) from **Travel/Flight Speed** (`peak_travel_speed_ms`, long-distance flight/propulsion), as well as overall peak velocity (`peak_speed_ms`).
   - Flags hax abilities (conceptual erasure, acausality, reality warping) to elevate or qualify tier.
   - Outputs standard tier string (e.g. `Tier 5-B (Planet)` or `Tier 7-A (Mountain)`).
 

@@ -58,6 +58,7 @@ CRITICAL INSTRUCTIONS FOR DETERMINISTIC PHYSICS STANDARDIZATION:
     Wall, Small_Building, Building, Large_Building, City_Block, Multi_City_Block, Town, City, Mountain, Island, Country, Continent, Moon, Planet, Large_Planet, Star, Solar_System, Multi_Solar_System, Galaxy, Multi_Galaxy, Universe, Multiverse, Complex_Multiverse, Outerverse.
   * Whenever a speed feat is extracted, ALWAYS set `speed_scale` to the matching enum:
     Below_Average_Human, Normal_Human, Athletic_Human, Peak_Human, Superhuman, Subsonic (Mach 0.1-0.8), Transonic (Mach 0.8-1.0), Supersonic (Mach 1-5), Hypersonic (Mach 5-10), High_Hypersonic (Mach 10-25), Massively_Hypersonic (Mach 25-1000), Sub_Relativistic (1-5% c), Relativistic (5-99% c), Speed_of_Light (1 c), FTL (1-10 c), Massively_FTL (>10 c), Infinite, Immeasurable, Irrelevant.
+    AND set `speed_type` to either "Combat_Reaction" (dodging, reflexes, parrying, close-quarters combat) or "Travel_Flight" (long-distance flight, travel propulsion).
   * Whenever a range feat is extracted, ALWAYS set `range_scale` to the matching enum:
     Melee (<2m), Extended_Melee (2-10m), Tens_of_Meters (10-100m), Hundreds_of_Meters (100-1000m), Kilometers (1-10km), Tens_of_Kilometers (10-100km), Hundreds_of_Kilometers (100-1000km), Planetary, Interplanetary, Stellar, Interstellar, Galactic, Intergalactic, Universal, Multiversal, Interdimensional.
 - Hax Attributes: For abilities under `Hax_Abilities`, specify `activation_type` ("Active", "Passive", or "Triggered"), `activation_speed` (e.g. "Instant / Speed of thought", "Passive / Constant"), and set `durability_bypass=True` if it bypasses conventional physical defense.
@@ -70,10 +71,9 @@ class LLMFeatParser:
     """Stage 2 On-Demand LLM Parser using Gemini with strict Pydantic schemas."""
 
     DEFAULT_MODELS = [
+        "gemini-3.1-flash-lite",
         "gemini-3.5-flash",
         "gemini-3.8-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.7-flash",
     ]
 
     def __init__(
@@ -164,54 +164,63 @@ class LLMFeatParser:
         )
 
         for model in candidate_models:
-            try:
-                logger.info(f"Invoking Gemini model '{model}' for character '{version_name}'...")
-                gen_config = types.GenerateContentConfig(
-                    system_instruction=STAGE_2_EXTRACTION_SYSTEM_PROMPT,
-                    response_mime_type="application/json",
-                    response_schema=CharacterFeatExtractionResult,
-                    temperature=0.0,
-                    thinking_config=thinking_cfg,
-                )
+            for attempt in range(3):
+                try:
+                    logger.info(
+                        f"Invoking Gemini model '{model}' (attempt {attempt + 1}) for character '{version_name}'..."
+                    )
+                    gen_config = types.GenerateContentConfig(
+                        system_instruction=STAGE_2_EXTRACTION_SYSTEM_PROMPT,
+                        response_mime_type="application/json",
+                        response_schema=CharacterFeatExtractionResult,
+                        temperature=0.0,
+                        thinking_config=thinking_cfg,
+                    )
 
-                if hasattr(self.client, "aio") and hasattr(self.client.aio, "models"):
-                    try:
-                        response = await self.client.aio.models.generate_content(
-                            model=model,
-                            contents=user_prompt,
-                            config=gen_config,
-                        )
-                    except (TypeError, AttributeError):
+                    if hasattr(self.client, "aio") and hasattr(self.client.aio, "models"):
+                        try:
+                            response = await self.client.aio.models.generate_content(
+                                model=model,
+                                contents=user_prompt,
+                                config=gen_config,
+                            )
+                        except (TypeError, AttributeError):
+                            response = self.client.models.generate_content(
+                                model=model,
+                                contents=user_prompt,
+                                config=gen_config,
+                            )
+                    else:
                         response = self.client.models.generate_content(
                             model=model,
                             contents=user_prompt,
                             config=gen_config,
                         )
-                else:
-                    response = self.client.models.generate_content(
-                        model=model,
-                        contents=user_prompt,
-                        config=gen_config,
+
+                    if response.text:
+                        parsed = CharacterFeatExtractionResult.model_validate_json(response.text)
+                        # Enforce version_name if missing or generic
+                        if not parsed.version_name or parsed.version_name == "string":
+                            parsed.version_name = version_name
+                        logger.info(
+                            f"Successfully parsed {len(parsed.feats)} feats and {len(parsed.equipment)} equipment items for '{version_name}'."
+                        )
+                        return parsed
+                except APIError as api_err:
+                    logger.warning(
+                        f"Gemini API error on model {model} (attempt {attempt + 1}): {api_err}"
                     )
-                
-                if response.text:
-                    parsed = CharacterFeatExtractionResult.model_validate_json(response.text)
-                    # Enforce version_name if missing or generic
-                    if not parsed.version_name or parsed.version_name == "string":
-                        parsed.version_name = version_name
-                    logger.info(
-                        f"Successfully parsed {len(parsed.feats)} feats and {len(parsed.equipment)} equipment items for '{version_name}'."
-                    )
-                    return parsed
-            except APIError as api_err:
-                logger.warning(f"Gemini API error on model {model}: {api_err}")
-                last_error = api_err
-                # Try next candidate model if 503 / 429
-                continue
-            except Exception as exc:
-                logger.error(f"Unexpected error parsing with model {model}: {exc}")
-                last_error = exc
-                continue
+                    last_error = api_err
+                    # If 503 or 429, wait briefly and retry
+                    if api_err.code in (503, 429) and attempt < 2:
+                        import asyncio
+                        await asyncio.sleep(2.0)
+                        continue
+                    break
+                except Exception as exc:
+                    logger.error(f"Unexpected error parsing with model {model}: {exc}")
+                    last_error = exc
+                    break
 
         raise RuntimeError(
             f"All candidate Gemini models failed to parse '{version_name}'. Last error: {last_error}"

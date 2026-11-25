@@ -342,6 +342,32 @@ class TestTierClassifier:
         assert result.peak_joules is None
         assert result.peak_speed_ms is None
 
+    def test_reaction_speed_vs_travel_speed_distinction(self):
+        feats = [
+            ExtractedFeat(
+                category=FeatCategoryEnum.Speed,
+                title="Dodges lightning attack",
+                raw_proof="Reacted and stepped aside after lightning was discharged",
+                raw_speed_statement="Mach 25 (reaction dodging lightning)",
+                speed_scale=SpeedScaleEnum.Massively_Hypersonic,
+                speed_type="Combat_Reaction",
+            ),
+            ExtractedFeat(
+                category=FeatCategoryEnum.Speed,
+                title="Flies across interstellar space with Mjolnir",
+                raw_proof="Traversed multiple star systems in minutes",
+                raw_speed_statement="100x FTL (interstellar flight)",
+                speed_scale=SpeedScaleEnum.Massively_FTL,
+                speed_type="Travel_Flight",
+            ),
+        ]
+        result = classify_character_tier(feats)
+        assert result.peak_reaction_speed_ms == 25.0 * 343.0
+        assert "Massively Hypersonic" in result.peak_reaction_speed_descriptor
+        assert result.peak_travel_speed_ms == 100.0 * 299_792_458.0
+        assert "Massively FTL" in result.peak_travel_speed_descriptor
+        assert result.peak_speed_ms == 100.0 * 299_792_458.0
+
     def test_evaluate_feat_physics_all_three_metrics(self):
         feat = ExtractedFeat(
             category=FeatCategoryEnum.Power_AP,
