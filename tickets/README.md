@@ -68,3 +68,15 @@ flowchart TD
 4. **Step 4: Battle Evaluation** -> [TICKET-007](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-007-antiagenda-prompt-assembly-and-matchup-evaluator.md)
 5. **Step 5: Frontend Interface Facade** -> [TICKET-008](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-008-backend-service-facade-and-fuzzy-search.md)
 6. **Step 6: Ingestion Sync & QA** -> [TICKET-003](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-003-respectthreads-masterlist-crawler.md) and [TICKET-009](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-009-testing-suite-and-performance-validation.md)
+
+---
+
+## Frontend Integration Tickets (Client Layer)
+
+The following tickets guide the frontend developer on upgrading the Streamlit client (`src/final_proj_chatbot/`) to fully utilize the backend powerscaling engine, aggregated stats, and battle evaluation:
+
+| Ticket ID | Title | Status | Priority | Target Components | Backend Dependency |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [TICKET-FE-001](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-FE-001-character-profile-and-stat-matrix-ui.md) | Frontend Character Profile & 10-Point Stat Matrix UI | ⏳ Open | P0 | `Character.py`, `character_detail.py`, `character_ui.py` | [TICKET-006](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-006-jsonb-aggregator-and-commit-pipeline.md) |
+| [TICKET-FE-002](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-FE-002-arena-antiagenda-battle-integration.md) | Arena AntiAgenda Battle & Animation Protocol Integration | ⏳ Open | P0 | `arena.py`, `battle_service.py` | [TICKET-007](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-007-antiagenda-prompt-assembly-and-matchup-evaluator.md) |
+| [TICKET-FE-003](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-FE-003-backend-service-facade-and-fuzzy-search-integration.md) | Database Autocomplete & On-Demand Ingestion Search Integration | ⏳ Open | P1 | `backend_service.py`, `character_list.py`, `CharacterRepository.py` | [TICKET-008](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-008-backend-service-facade-and-fuzzy-search.md) |
