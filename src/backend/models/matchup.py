@@ -4,9 +4,32 @@ Defines Pydantic schemas for matchup results, 10-category verdicts,
 difficulty ratings, and arena fight script events.
 """
 
+import re
 from enum import Enum
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+def sanitize_fight_script(script: Optional[str]) -> Optional[str]:
+    """Sanitize and normalize low-token fight script into clean newline-separated lines.
+
+    Ensures that any space-delimited T| or R| lines emitted on a single line
+    are split into proper newline-delimited entries, strips code fences,
+    and removes extraneous empty lines.
+    """
+    if script is None or not isinstance(script, str):
+        return None
+
+    cleaned = script.strip()
+    if not cleaned:
+        return None
+
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```[a-zA-Z]*\n?", "", cleaned)
+        cleaned = re.sub(r"\n?```$", "", cleaned)
+    cleaned = re.sub(r"(?<=[^\n])\s+(?=[TR]\|\d+\|)", "\n", cleaned)
+    lines = [line.strip() for line in cleaned.splitlines() if line.strip()]
+    return "\n".join(lines) if lines else None
 
 
 class DifficultyRating(str, Enum):
@@ -71,3 +94,8 @@ class MatchupResult(BaseModel):
         None,
         description="Low-token pipe-delimited battle simulation script (T|... and R|... lines) matching arena.py protocol",
     )
+
+    @field_validator("fight_script", mode="before")
+    @classmethod
+    def normalize_fight_script(cls, v: Optional[str]) -> Optional[str]:
+        return sanitize_fight_script(v)

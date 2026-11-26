@@ -77,6 +77,7 @@ R|<winner:1|2|0>|<short verdict title>|<2-3 sentence summary paragraph>
 
 Rules for fight_script:
 - Emit 6 to 10 chronological `T|` lines ending with exactly 1 `R|` line.
+- CRITICAL: EACH `T|` AND `R|` EVENT MUST BE ON A SEPARATE LINE SEPARATED BY A NEWLINE (\n). DO NOT COMBINE EVENTS ONTO A SINGLE LINE.
 - `p1_pwr` & `p2_pwr`: Scale integers to reflect their true destructive energy scale (e.g. Street: 100-500, City: 10,000-50,000, Planetary: 1,000,000+, Universal: 100,000,000+).
 - `p1_spd` & `p2_spd`: Scale integers from 1 to 100 based on their relative combat speed (if Fighter 1 speedblitzes, Fighter 1 is 90-100 and Fighter 2 is 10-25).
 - Narration: Exactly 1 vivid, punchy sentence per turn citing their actual feats, equipment, or vulnerabilities.

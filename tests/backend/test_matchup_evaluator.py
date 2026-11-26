@@ -18,7 +18,12 @@ from src.backend.evaluator.prompts import (
     ANTIAGENDA_SYSTEM_PROMPT,
     build_matchup_evaluation_prompt,
 )
-from src.backend.models.matchup import CategoryVerdict, DifficultyRating, MatchupResult
+from src.backend.models.matchup import (
+    CategoryVerdict,
+    DifficultyRating,
+    MatchupResult,
+    sanitize_fight_script,
+)
 
 
 @pytest.fixture
@@ -238,3 +243,53 @@ class TestMatchupEvaluatorEngine:
         assert result.victor_slug == "marvel-thor-616"
         assert result.speedblitz_occurred is True
         assert result.difficulty == DifficultyRating.NEG_DIFF
+
+
+def test_sanitize_fight_script():
+    # 1. Single-line space-separated script
+    single_line = (
+        "T|1|2|1000|100000|50|90|20|Thor attacks Goku with Mjolnir. "
+        "T|1|2|5000|100000|50|90|20|Goku stumbles backwards. "
+        "R|1|Asgardian Victory|Thor overwhelms Goku."
+    )
+    sanitized = sanitize_fight_script(single_line)
+    lines = sanitized.splitlines()
+    assert len(lines) == 3
+    assert lines[0].startswith("T|1|2|1000")
+    assert lines[1].startswith("T|1|2|5000")
+    assert lines[2].startswith("R|1|Asgardian Victory")
+
+    # 2. Markdown fenced code block
+    fenced = "```text\nT|1|2|100|1000|10|90|20|Turn 1\nR|1|Win|Winner\n```"
+    sanitized_fenced = sanitize_fight_script(fenced)
+    assert sanitized_fenced == "T|1|2|100|1000|10|90|20|Turn 1\nR|1|Win|Winner"
+
+    # 3. None and empty
+    assert sanitize_fight_script(None) is None
+    assert sanitize_fight_script("") is None
+    assert sanitize_fight_script("   ") is None
+
+
+def test_matchup_result_normalizes_fight_script():
+    single_line = (
+        "T|1|2|1000|100000|50|90|20|First turn. "
+        "T|2|1|500|10000|20|30|15|Counter turn. "
+        "R|1|Victory|Decisive finish."
+    )
+    result = MatchupResult(
+        attacker_slug="fighter-1",
+        defender_slug="fighter-2",
+        victor_slug="fighter-1",
+        difficulty=DifficultyRating.LOW_DIFF,
+        speedblitz_occurred=False,
+        category_breakdown=[],
+        deciding_factors=["Speed", "Strength"],
+        objective_summary="Summary.",
+        fight_script=single_line,
+    )
+    assert result.fight_script is not None
+    lines = result.fight_script.splitlines()
+    assert len(lines) == 3
+    assert lines[0].startswith("T|1|2|1000")
+    assert lines[1].startswith("T|2|1|500")
+    assert lines[2].startswith("R|1|Victory")

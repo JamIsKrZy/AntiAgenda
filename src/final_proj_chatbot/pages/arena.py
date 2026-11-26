@@ -2,6 +2,7 @@ import base64
 from dataclasses import dataclass, field
 import html
 import random
+import re
 import time
 from typing import Any
 import urllib.parse
@@ -93,7 +94,16 @@ def parse_fight_script(raw_text: str, f1_name: str = "Fighter 1", f2_name: str =
     events: list[FightEvent] = []
     result: FightResult | None = None
 
-    for raw_line in raw_text.splitlines():
+    if not raw_text:
+        return FightSimulation(events=events, result=result, raw_script=raw_text)
+
+    cleaned_text = raw_text.strip()
+    if cleaned_text.startswith("```"):
+        cleaned_text = re.sub(r"^```[a-zA-Z]*\n?", "", cleaned_text)
+        cleaned_text = re.sub(r"\n?```$", "", cleaned_text)
+    cleaned_text = re.sub(r"(?<=[^\n])\s+(?=[TR]\|\d+\|)", "\n", cleaned_text)
+
+    for raw_line in cleaned_text.splitlines():
         line = raw_line.strip()
         if not line or line.startswith("```"):
             continue
