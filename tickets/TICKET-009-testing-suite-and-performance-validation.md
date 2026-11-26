@@ -1,6 +1,6 @@
 # TICKET-009: Test Suite, Mock Fixtures & Performance Benchmark
 
-- **Status:** Open
+- **Status:** Completed
 - **Priority:** P1
 - **Component:** Testing / Benchmarking / Quality Assurance
 - **Spec Section:** [AntiAgenda Architecture Specification V3 - Section 4 (Runtime Request Workflow)](../docs/AntiAgenda%20Architecture%20Specification%20V3.md#4-runtime-request-workflow)
@@ -57,7 +57,7 @@ tests/
 ---
 
 ## 4. Acceptance Criteria
-- [ ] Running `pytest tests/unit` passes with 100% success.
-- [ ] Physics engine tests verify exact conversion constants for energy and velocity.
-- [ ] Mocked enrichment integration tests verify complete roundtrip without calling external paid APIs.
-- [ ] Latency benchmark verifies sub-15ms relational reads on warmed asyncpg pool.
+- [x] Running `pytest tests/unit` passes with 100% success.
+- [x] Physics engine tests verify exact conversion constants for energy and velocity.
+- [x] Mocked enrichment integration tests verify complete roundtrip without calling external paid APIs.
+- [x] Latency benchmark verifies sub-15ms relational reads on warmed asyncpg pool.

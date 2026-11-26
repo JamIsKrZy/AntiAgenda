@@ -56,7 +56,7 @@ flowchart TD
 | [TICKET-006](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-006-jsonb-aggregator-and-commit-pipeline.md) | JSONB Aggregator & Atomic Commit Pipeline (Stage 4) | ✅ Completed | P0 | §3 (Stage 4), §4 | `src/backend/pipeline/enrichment.py` |
 | [TICKET-007](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-007-antiagenda-prompt-assembly-and-matchup-evaluator.md) | AntiAgenda Prompt Assembly & Battle Evaluation Engine | ✅ Completed | P0 | §6 (AntiAgenda Protocol) | `src/backend/evaluator/`, `src/backend/evaluator/prompts.py` |
 | [TICKET-008](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-008-backend-service-facade-and-fuzzy-search.md) | Backend Service Facade & Fuzzy Trigram Search API | ✅ Completed | P0 | §4, §5 (Runtime Workflow) | `src/backend/service.py`, `src/final_proj_chatbot/service/` |
-| [TICKET-009](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-009-testing-suite-and-performance-validation.md) | Test Suite, Mock Fixtures & Sub-15ms Latency Benchmarks | ⏳ Ready | P1 | §4 (Verification) | `tests/backend/`, `tests/fixtures/` |
+| [TICKET-009](file:///mnt/data/Workspaces/Projects/AntiAgenda/tickets/TICKET-009-testing-suite-and-performance-validation.md) | Test Suite, Mock Fixtures & Sub-15ms Latency Benchmarks | ✅ Completed | P1 | §4 (Verification) | `tests/backend/`, `tests/fixtures/` |
 
 ---
 
