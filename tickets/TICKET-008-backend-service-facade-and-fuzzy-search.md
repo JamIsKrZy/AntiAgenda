@@ -1,6 +1,6 @@
 # TICKET-008: Backend Service Facade & Fuzzy Trigram Search API
 
-- **Status:** Open
+- **Status:** Completed
 - **Priority:** P0 (Integration Layer)
 - **Component:** Backend Service / Streamlit Interface
 - **Spec Section:** [AntiAgenda Architecture Specification V3 - Section 4 & Section 5](../docs/AntiAgenda%20Architecture%20Specification%20V3.md#5-streamlit-native-application--data-layer)
@@ -60,8 +60,8 @@ async def get_or_process_character(slug: str) -> Optional[dict]:
 ---
 
 ## 4. Acceptance Criteria
-- [ ] Calling `get_or_process_character` on an already-enriched character returns in <15ms over direct connection.
-- [ ] Calling `get_or_process_character` on an un-enriched skeleton triggers on-demand enrichment and stores result in DB.
-- [ ] Fuzzy search handles typos and returns ranked suggestions using `pg_trgm`.
-- [ ] `get_character_feats` allows fetching granular individual feats on demand without impacting character summary latency.
-- [ ] Seamlessly callable from Streamlit without `RuntimeError: This event loop is already running` errors.
+- [x] Calling `get_or_process_character` on an already-enriched character returns in <15ms over direct connection.
+- [x] Calling `get_or_process_character` on an un-enriched skeleton triggers on-demand enrichment and stores result in DB.
+- [x] Fuzzy search handles typos and returns ranked suggestions using `pg_trgm`.
+- [x] `get_character_feats` allows fetching granular individual feats on demand without impacting character summary latency.
+- [x] Seamlessly callable from Streamlit without `RuntimeError: This event loop is already running` errors.
