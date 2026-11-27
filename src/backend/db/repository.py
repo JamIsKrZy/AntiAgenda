@@ -44,6 +44,8 @@ async def get_version_by_slug(slug: str) -> Optional[Dict[str, Any]]:
             cv.version_name,
             cv.slug,
             cv.source_url,
+            cv.image_url,
+            cv.image_source_url,
             cv.raw_masterlist_data,
             cv.tier,
             cv.aggregated_stats,
@@ -81,6 +83,8 @@ async def get_version_by_id(version_id: Union[UUID, str]) -> Optional[Dict[str, 
             cv.version_name,
             cv.slug,
             cv.source_url,
+            cv.image_url,
+            cv.image_source_url,
             cv.raw_masterlist_data,
             cv.tier,
             cv.aggregated_stats,
@@ -163,6 +167,23 @@ async def get_feats_for_version(
         return results
 
 
+async def update_version_image(version_id: Union[UUID, str], image: Dict[str, str]) -> None:
+    """Persist a discovered portrait without rerunning feat enrichment."""
+    vid = _normalize_uuid(version_id)
+    async with get_db_connection() as conn:
+        await conn.execute(
+            """
+            UPDATE character_versions
+            SET image_url = COALESCE(image_url, $1),
+                image_source_url = COALESCE(image_source_url, $2)
+            WHERE id = $3;
+            """,
+            image.get("image_url"),
+            image.get("image_source_url"),
+            vid,
+        )
+
+
 async def search_characters_fuzzy(query_str: str, limit: int = 10) -> List[Dict[str, Any]]:
     """Execute fast trigram fuzzy matching across character names and version slugs.
 
@@ -176,8 +197,11 @@ async def search_characters_fuzzy(query_str: str, limit: int = 10) -> List[Dict[
             c.name AS character_name,
             c.slug AS character_slug,
             v.name AS verse_name,
+            cv.source_url,
+            cv.image_url,
+            cv.image_source_url,
             cv.tier,
-            (cv.aggregated_stats != '{}'::jsonb AND cv.aggregated_stats IS NOT NULL) AS is_enriched,
+            COALESCE(cv.aggregated_stats->'stat_matrix_10', '{}'::jsonb) != '{}'::jsonb AS is_enriched,
             GREATEST(similarity(cv.slug, $1), similarity(c.name, $1), similarity(c.slug, $1)) AS match_score
         FROM character_versions cv
         JOIN characters c ON cv.character_id = c.id
@@ -189,6 +213,39 @@ async def search_characters_fuzzy(query_str: str, limit: int = 10) -> List[Dict[
     async with get_db_connection() as conn:
         rows = await conn.fetch(query, query_str.strip().lower(), limit)
         return [dict(r) for r in rows]
+
+
+async def get_enriched_characters(limit: int = 500) -> List[Dict[str, Any]]:
+    """Return database character versions that already have computed profiles."""
+    query = """
+        SELECT
+            cv.id AS version_id,
+            cv.version_name,
+            cv.slug AS version_slug,
+            cv.source_url,
+            cv.image_url,
+            cv.image_source_url,
+            cv.tier,
+            cv.aggregated_stats,
+            c.name AS character_name,
+            c.slug AS character_slug,
+            v.name AS verse_name
+        FROM character_versions cv
+        JOIN characters c ON cv.character_id = c.id
+        JOIN verses v ON c.verse_id = v.id
+        WHERE COALESCE(cv.aggregated_stats->'stat_matrix_10', '{}'::jsonb) != '{}'::jsonb
+        ORDER BY c.name, cv.version_name
+        LIMIT $1;
+    """
+    async with get_db_connection() as conn:
+        rows = await conn.fetch(query, limit)
+        results = []
+        for row in rows:
+            record = dict(row)
+            if isinstance(record.get("aggregated_stats"), str):
+                record["aggregated_stats"] = json.loads(record["aggregated_stats"])
+            results.append(record)
+        return results
 
 
 async def upsert_skeletons_batch(
@@ -349,6 +406,7 @@ async def atomic_commit_enriched_version(
     tier: str,
     aggregated_stats: Dict[str, Any],
     feats: List[Dict[str, Any]],
+    image: Optional[Dict[str, str]] = None,
 ) -> None:
     """Atomically commit Stage 4 enrichment: insert feats and update version stats.
 
@@ -364,12 +422,16 @@ async def atomic_commit_enriched_version(
             await conn.execute(
                 """
                 UPDATE character_versions
-                SET tier = $1, aggregated_stats = $2::jsonb
+                SET tier = $1, aggregated_stats = $2::jsonb,
+                    image_url = COALESCE($4, image_url),
+                    image_source_url = COALESCE($5, image_source_url)
                 WHERE id = $3;
                 """,
                 tier,
                 stats_json,
                 vid,
+                (image or {}).get("image_url"),
+                (image or {}).get("image_source_url"),
             )
 
             # 2. Delete any existing feats for this version to avoid duplicates on re-enrichment

@@ -12,7 +12,18 @@ class CharacterRepository:
     def __init__(self):
         self._storage = LocalStorage()
         self._characters: dict[str, Character] = {}
+        # Canon profiles live in the backend. Keep a session cache for UI
+        # selection without ever serializing them into the user's LocalStorage.
+        self._global_characters: dict[str, Character] = {}
         self._hydrated = False
+
+    def add_global_character(self, record: dict[str, Any]) -> Character:
+        """Cache a backend character profile and return its frontend model."""
+        character = Character.from_dict(record)
+        if not character.slug:
+            character.slug = str(record.get("version_slug") or record.get("slug") or "")
+        self._global_characters[character.id] = character
+        return character
 
     def sync_from_storage(self) -> None:
         """
@@ -86,10 +97,13 @@ class CharacterRepository:
         self._save_to_storage()
 
     def get_character(self, character_id: str) -> Character | None:
-        return self._characters.get(character_id)
+        return self._characters.get(character_id) or self._global_characters.get(character_id)
+
+    def is_global_character(self, character_id: str) -> bool:
+        return character_id in self._global_characters
 
     def get_all(self) -> list[Character]:
-        return list(self._characters.values())
+        return [*self._characters.values(), *self._global_characters.values()]
 
 
 def get_character_repo() -> CharacterRepository:

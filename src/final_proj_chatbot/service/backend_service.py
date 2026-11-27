@@ -28,6 +28,11 @@ def get_or_process_character_sync(
     return backend.get_or_process_character_sync(slug, force_recompute=force_recompute)
 
 
+def list_enriched_characters_sync(limit: int = 500) -> List[Dict[str, Any]]:
+    """List already enriched character profiles from the database."""
+    return backend.list_enriched_characters_sync(limit=limit)
+
+
 def evaluate_powerscaling_matchup_sync(
     attacker_slug: str, defender_slug: str
 ) -> MatchupResult:

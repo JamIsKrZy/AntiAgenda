@@ -1,6 +1,6 @@
 # TICKET-FE-002: Arena AntiAgenda Battle & Animation Protocol Integration
 
-- **Status:** Open
+- **Status:** Completed
 - **Priority:** P0 (Arena Core)
 - **Component:** Frontend UI / Streamlit Arena (`arena.py`)
 - **Target Files:**
@@ -79,8 +79,8 @@ After the battle animation completes and the charts render:
 ---
 
 ## 3. Acceptance Criteria
-- [ ] `arena.py` passes the full `aggregated_stats` profile to the combat engine when available.
-- [ ] Turn power outputs and speed indices are scaled to the fighters' physical metrics rather than arbitrary placeholders.
-- [ ] Speedblitz conditions ($\ge 10\times$ speed differential without passive defense) are correctly animated and reflected in the verdict.
-- [ ] Equipment disarm status (`can_be_disarmed`) is factored into weapon-dependent fighter turns.
-- [ ] AntiAgenda 10-category verdict table renders cleanly below the telemetry graphs.
+- [x] `arena.py` passes the full `aggregated_stats` profile to the combat engine when available.
+- [x] Turn power outputs and speed indices are scaled to the fighters' physical metrics rather than arbitrary placeholders.
+- [x] Speedblitz conditions ($\ge 10\times$ speed differential without passive defense) are correctly animated and reflected in the verdict.
+- [x] Equipment disarm status (`can_be_disarmed`) is factored into weapon-dependent fighter turns.
+- [x] AntiAgenda 10-category verdict table renders cleanly below the telemetry graphs.

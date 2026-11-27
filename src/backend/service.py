@@ -15,6 +15,7 @@ from typing import Any, Coroutine, Dict, List, Optional, TypeVar, Union
 from uuid import UUID
 
 from src.backend.db.repository import (
+    get_enriched_characters,
     get_feats_for_version,
     get_version_by_id,
     get_version_by_slug,
@@ -102,6 +103,15 @@ def get_or_process_character_sync(
 ) -> Optional[Dict[str, Any]]:
     """Synchronous wrapper for get_or_process_character."""
     return run_async(get_or_process_character(slug, force_recompute=force_recompute))
+
+
+async def list_enriched_characters(limit: int = 500) -> List[Dict[str, Any]]:
+    """List character versions with completed aggregated profiles."""
+    return await get_enriched_characters(limit=limit)
+
+
+def list_enriched_characters_sync(limit: int = 500) -> List[Dict[str, Any]]:
+    return run_async(list_enriched_characters(limit=limit))
 
 
 async def search_characters(query: str, limit: int = 10) -> List[Dict[str, Any]]:

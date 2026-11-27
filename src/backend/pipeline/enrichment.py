@@ -17,9 +17,11 @@ from src.backend.db.repository import (
     _normalize_uuid,
     atomic_commit_enriched_version,
     get_version_by_id,
+    update_version_image,
 )
 from src.backend.models.feat import CharacterFeatExtractionResult
 from src.backend.parser.llm_parser import LLMFeatParser
+from src.backend.parser.image_fetcher import fetch_character_image
 from src.backend.parser.thread_fetcher import ThreadFetcher
 from src.backend.physics.tiers import CharacterTierResult, classify_character_tier
 from src.backend.pipeline.aggregator import compile_aggregated_stats
@@ -82,6 +84,14 @@ async def enrich_character_version(
                 and isinstance(existing_stats, dict)
                 and existing_stats.get("stat_matrix_10")
             ):
+                if not db_record.get("image_url"):
+                    image = await fetch_character_image(
+                        db_record.get("character_name") or db_record.get("version_name", ""),
+                        db_record.get("verse_name", ""),
+                    )
+                    if image:
+                        await update_version_image(vid, image)
+                        db_record.update(image)
                 logger.info(
                     f"Character version '{db_record.get('version_name')}' ({vid}) already enriched. "
                     f"Returning cached aggregated_stats ({existing_stats.get('tier')})."
@@ -104,6 +114,13 @@ async def enrich_character_version(
             # Merge with DB masterlist data (passed raw_masterlist_data takes priority)
             for k, v in db_record["raw_masterlist_data"].items():
                 merged_masterlist_data.setdefault(k, v)
+
+        image = None
+        if not (db_record and db_record.get("image_url")):
+            image = await fetch_character_image(
+                (db_record or {}).get("character_name") or resolved_version_name,
+                (db_record or {}).get("verse_name", ""),
+            )
 
         # 2. Retrieve thread content
         thread_text = merged_masterlist_data.get("raw_content") or ""
@@ -191,6 +208,7 @@ async def enrich_character_version(
                 tier=tier_result.tier,
                 aggregated_stats=compiled_stats,
                 feats=feats_to_insert,
+                image=image,
             )
             logger.info(f"Successfully committed enrichment for '{resolved_version_name}' ({vid}).")
 

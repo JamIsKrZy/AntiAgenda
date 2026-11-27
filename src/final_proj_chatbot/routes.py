@@ -11,7 +11,7 @@ DETAILS = st.Page(
 )
 EDIT = st.Page("pages/character_edit.py", title="Edit Character", visibility="hidden")
 
-ALL_PAGES = [ARENA, CHARACTERS, CREATE, DETAILS, EDIT]
+ALL_PAGES = [ARENA, CHARACTERS, DETAILS, EDIT]
 
 
 def go(page: st.Page, character_id: str | None = None) -> None:

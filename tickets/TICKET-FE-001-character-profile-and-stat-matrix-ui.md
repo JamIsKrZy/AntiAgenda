@@ -1,6 +1,6 @@
 # TICKET-FE-001: Frontend Character Profile & 10-Point Stat Matrix UI
 
-- **Status:** Open
+- **Status:** Completed
 - **Priority:** P0 (Frontend Core)
 - **Component:** Frontend UI / Streamlit Character Pages
 - **Target Files:**
@@ -94,9 +94,9 @@ Render the character's gear (`equipment`):
 ---
 
 ## 3. Acceptance Criteria
-- [ ] `Character` dataclass successfully deserializes backend `aggregated_stats` JSON without crashing or losing fields.
-- [ ] Power Tier badge is displayed prominently with distinct styling in `character_detail.py`.
-- [ ] Distinct **Reaction Speed** vs. **Travel Speed** descriptors are shown separately in the UI.
-- [ ] 10-Point Stat Matrix cards display all 10 categories, including Hax tier breakdown and Weaknesses.
-- [ ] Equipment items display disarm status and granted traits.
-- [ ] Existing local storage characters without `aggregated_stats` render gracefully with fallback states ("Unverified").
+- [x] `Character` dataclass successfully deserializes backend `aggregated_stats` JSON without crashing or losing fields.
+- [x] Power Tier badge is displayed prominently with distinct styling in `character_detail.py`.
+- [x] Distinct **Reaction Speed** vs. **Travel Speed** descriptors are shown separately in the UI.
+- [x] 10-Point Stat Matrix cards display all 10 categories, including Hax tier breakdown and Weaknesses.
+- [x] Equipment items display disarm status and granted traits.
+- [x] Existing local storage characters without `aggregated_stats` render gracefully with fallback states ("Unverified").

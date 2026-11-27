@@ -19,7 +19,7 @@ from src.backend.db.repository import _normalize_uuid, get_version_by_id, get_ve
 from src.backend.models.matchup import CategoryVerdict, DifficultyRating, MatchupResult
 from src.backend.pipeline.enrichment import enrich_character_version
 from src.backend.evaluator.prompts import (
-    ANTIAGENDA_SYSTEM_PROMPT,
+    build_antiagenda_system_prompt,
     build_matchup_evaluation_prompt,
 )
 
@@ -75,6 +75,7 @@ class MatchupEvaluator:
             fighter_2_slug=f2_slug,
             fighter_2_stats=f2_stats,
         )
+        system_prompt = build_antiagenda_system_prompt(user_prompt)
 
         candidate_models = [self.model_name] if self.model_name else self.DEFAULT_MODELS
         thinking_cfg = types.ThinkingConfig(thinking_budget=0)
@@ -87,7 +88,7 @@ class MatchupEvaluator:
                         f"Invoking AntiAgenda evaluator on model '{model}' (attempt {attempt + 1}) for '{f1_slug}' vs '{f2_slug}'..."
                     )
                     gen_config = types.GenerateContentConfig(
-                        system_instruction=ANTIAGENDA_SYSTEM_PROMPT,
+                        system_instruction=system_prompt,
                         response_mime_type="application/json",
                         response_schema=MatchupResult,
                         temperature=0.0,

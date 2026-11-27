@@ -12,6 +12,10 @@ import pandas as pd
 import streamlit as st
 
 from final_proj_chatbot.models.CharacterRepository import get_character_repo
+from final_proj_chatbot.service.backend_service import (
+    get_or_process_character_sync,
+    search_characters_sync,
+)
 from final_proj_chatbot.styles.style import inject_styles
 
 st.set_page_config(
@@ -41,13 +45,39 @@ Fighter 2: {f2_profile}"""
 
 
 def build_fight_prompt(fighter_1: Any, fighter_2: Any) -> str:
-    """Format a compact LLM prompt instructing the AI to emit the low-token battle script."""
+    """Format an objective powerscaling LLM prompt instructing the AI to emit the battle script."""
     def _summarize(c: Any) -> str:
         name = getattr(c, "name", "Unknown")
         origin = getattr(c, "origin", "Unknown")
-        power_ups = ", ".join(getattr(c, "power_ups", []) or []) or "None"
-        feats = "; ".join((getattr(c, "feats", []) or [])[:5]) or "None listed"
-        return f"{name} ({origin}) | Power-ups: {power_ups} | Feats: {feats}"
+        tier = getattr(c, "tier", "") or "Unverified"
+        metrics = getattr(c, "metrics", {}) or {}
+        ap = metrics.get("peak_joules_descriptor", "Unverified")
+        spd = metrics.get("peak_reaction_speed_descriptor", "Unverified")
+        travel = metrics.get("peak_travel_speed_descriptor", "Unverified")
+        rng = metrics.get("peak_range_descriptor", "Standard")
+
+        stat_matrix = getattr(c, "stat_matrix_10", {}) or {}
+        hax = stat_matrix.get("Hax_Abilities", {})
+        hax_tier = hax.get("hax_tier", "Low") if isinstance(hax, dict) else "Low"
+        abilities = hax.get("abilities", []) if isinstance(hax, dict) else []
+        hax_desc = ", ".join(
+            f"{ab.get('name', 'Ability')} ({ab.get('activation_type', 'Active')}, Bypass: {ab.get('durability_bypass', False)})"
+            for ab in abilities[:3]
+        ) or "None"
+
+        equipment = getattr(c, "equipment", []) or []
+        eq_desc = ", ".join(
+            f"{eq.get('name', 'Gear')} (Disarmable: {eq.get('can_be_disarmed', False)})"
+            for eq in equipment[:3]
+        ) or "Standard"
+
+        feats = "; ".join((getattr(c, "feats", []) or [])[:3]) or "None listed"
+
+        return (
+            f"{name} ({origin}) | Tier: {tier} | AP: {ap} | Reaction Speed: {spd} | "
+            f"Travel Speed: {travel} | Reach: {rng} | Hax [{hax_tier}]: {hax_desc} | "
+            f"Equipment: {eq_desc} | Feats: {feats}"
+        )
 
     return AI_FIGHT_PROMPT_TEMPLATE.format(
         f1_profile=_summarize(fighter_1),
@@ -80,6 +110,7 @@ class FightSimulation:
     events: list[FightEvent] = field(default_factory=list)
     result: FightResult | None = None
     raw_script: str = ""
+    matchup_result: Any = None
 
 
 def _safe_int(val: str, default: int = 0) -> int:
@@ -245,6 +276,12 @@ def _build_fighter_card_html(
     origin = html.escape(str(getattr(character, "origin", "") or "Unknown Origin"))
     scale = _get_character_scale(character)
     scale_badge = f'<span class="pw-fighter-tag">{html.escape(str(scale))}</span>' if scale is not None else ""
+    source_url = getattr(character, "source_url", "") or ""
+    source_link = (
+        f'<a class="pw-source-link" href="{html.escape(source_url, quote=True)}" '
+        'target="_blank" rel="noopener noreferrer">Reddit thread ↗</a>'
+        if source_url.startswith(("https://", "http://")) else ""
+    )
 
     if src:
         portrait_html = f'<img class="pw-portrait" src="{html.escape(src, quote=True)}" alt="{name}" />'
@@ -265,7 +302,7 @@ def _build_fighter_card_html(
         f'<div id="fighter-card-{html.escape(side_label)}-{hit_seq}" class="{frame_cls}">'
         f"{damage_fx}"
         f"{portrait_html}"
-        f'<div class="pw-fighter-meta"><span>{origin}</span>{scale_badge}</div>'
+        f'<div class="pw-fighter-meta"><span>{origin}</span>{scale_badge}{source_link}</div>'
         f"</div>"
         f"{plate_html}"
     )
@@ -400,18 +437,17 @@ def _generate_demo_ai_script(fighter_1: Any, fighter_2: Any) -> str:
 def on_fight_start(fighter_1: Any, fighter_2: Any) -> None:
     """Callback triggered on FIGHT or REMATCH.
 
-    Replace `_generate_demo_ai_script(...)` with your AI call using
-    `prompt = build_fight_prompt(fighter_1, fighter_2)`.
+    Executes the AntiAgenda battle evaluation protocol (via live MatchupEvaluator or deterministic physics).
     """
     f1_name = getattr(fighter_1, "name", "Fighter 1")
     f2_name = getattr(fighter_2, "name", "Fighter 2")
 
-    # Future AI integration:
-    # prompt = build_fight_prompt(fighter_1, fighter_2)
-    # raw_ai_output = your_ai_module.generate(prompt)
-    raw_ai_output = _generate_demo_ai_script(fighter_1, fighter_2)
+    from final_proj_chatbot.service.battle_service import execute_matchup_simulation
+
+    raw_ai_output, matchup_result = execute_matchup_simulation(fighter_1, fighter_2)
 
     sim = parse_fight_script(raw_ai_output, f1_name=f1_name, f2_name=f2_name)
+    sim.matchup_result = matchup_result
     st.session_state["arena_fight_sim"] = sim
     _play_simulation(sim, fighter_1, fighter_2)
 
@@ -622,6 +658,131 @@ def _render_post_fight_summary(sim: FightSimulation, fighter_1: Any, fighter_2: 
                 """
             )
 
+    # 4. AntiAgenda 10-Category Adjudication Breakdown
+    _render_antiagenda_decision_matrix(sim, fighter_1, fighter_2)
+
+
+def _render_antiagenda_decision_matrix(sim: FightSimulation, fighter_1: Any, fighter_2: Any) -> None:
+    """Render the post-match AntiAgenda 10-category adjudication breakdown card."""
+    matchup_res = getattr(sim, "matchup_result", None)
+    if matchup_res is None:
+        from final_proj_chatbot.service.battle_service import evaluate_deterministic_matchup
+
+        matchup_res = evaluate_deterministic_matchup(fighter_1, fighter_2)
+
+    diff_val = matchup_res.difficulty.value if hasattr(matchup_res.difficulty, "value") else str(matchup_res.difficulty)
+    diff_lower = diff_val.lower()
+
+    if "no difficulty" in diff_lower:
+        diff_cls = "pw-diff-badge--neg"
+    elif "low" in diff_lower:
+        diff_cls = "pw-diff-badge--low"
+    elif "mid" in diff_lower:
+        diff_cls = "pw-diff-badge--mid"
+    elif "high" in diff_lower:
+        diff_cls = "pw-diff-badge--high"
+    else:
+        diff_cls = "pw-diff-badge--extreme"
+
+    speedblitz_alert_html = ""
+    if getattr(matchup_res, "speedblitz_occurred", False):
+        blitz_text = html.escape(
+            getattr(matchup_res, "speedblitz_details", "")
+            or "Decisive velocity differential executed before active defensive deployment."
+        )
+        speedblitz_alert_html = f"""
+        <div class="pw-speedblitz-alert">
+          <span class="pw-speedblitz-tag">⚡ SPEEDBLITZ OCCURRED</span>
+          <span>{blitz_text}</span>
+        </div>
+        """
+
+    # Deciding factors
+    factors_html = ""
+    if getattr(matchup_res, "deciding_factors", None):
+        items = "".join(f"<li>{html.escape(f)}</li>" for f in matchup_res.deciding_factors)
+        factors_html = f"""
+        <div class="pw-deciding-factors">
+          <div class="pw-factors-title">Deciding Battle Factors</div>
+          <ul class="pw-factors-list">{items}</ul>
+        </div>
+        """
+
+    # 10-Category Comparison Table
+    CAT_NAMES = {
+        "Power_AP": "Attack Potency (AP)",
+        "Strength": "Physical Strength",
+        "Speed": "Combat Speed",
+        "Durability": "Durability",
+        "Hax_Abilities": "Hax & Abilities",
+        "Combat_I2Q": "Combat IQ & Skill",
+        "Endurance_Stamina": "Endurance & Stamina",
+        "Range": "Combat Reach",
+        "Agility_Mobility": "Agility & Mobility",
+        "Weaknesses_AntiFeats": "Weaknesses & Anti-Feats",
+    }
+
+    table_rows = []
+    for cv in getattr(matchup_res, "category_breakdown", []):
+        cat_key = getattr(cv, "category", "")
+        cat_display = CAT_NAMES.get(cat_key, cat_key.replace("_", " "))
+        winner = getattr(cv, "winner_slug", "DRAW")
+        reasoning = getattr(cv, "reasoning", "")
+        receipt = getattr(cv, "key_receipt", "")
+
+        if winner in ("DRAW", "Draw", "None", ""):
+            win_badge = '<span class="pw-winner-draw">DRAW</span>'
+        else:
+            win_badge = f'<span class="pw-winner-tag">{html.escape(winner)}</span>'
+
+        receipt_html = f'<div class="pw-cat-receipt">{html.escape(receipt)}</div>' if receipt else ""
+
+        table_rows.append(
+            f"""
+            <tr>
+              <td class="pw-cat-name">{html.escape(cat_display)}</td>
+              <td class="pw-cat-winner">{win_badge}</td>
+              <td class="pw-cat-reason">
+                {html.escape(reasoning)}
+                {receipt_html}
+              </td>
+            </tr>
+            """
+        )
+
+    table_html = f"""
+    <table class="pw-category-table">
+      <thead>
+        <tr>
+          <th style="width: 22%;">Category</th>
+          <th style="width: 20%;">Winner</th>
+          <th>Decisive Factor / Feat Receipt</th>
+        </tr>
+      </thead>
+      <tbody>
+        {"".join(table_rows)}
+      </tbody>
+    </table>
+    """
+
+    st.html(
+        f"""
+        <div class="pw-adjudication-container">
+          <div class="pw-adjudication-header">
+            <div class="pw-adjudication-title">
+              <span>⚖️ AntiAgenda 10-Point Decision Matrix</span>
+            </div>
+            <div class="pw-diff-badge {diff_cls}">
+              Match Difficulty: {html.escape(diff_val)}
+            </div>
+          </div>
+          {speedblitz_alert_html}
+          {factors_html}
+          {table_html}
+        </div>
+        """
+    )
+
 
 # =============================================================================
 # 6. PAGE STATE & LAYOUT
@@ -637,11 +798,67 @@ def _init_arena_state() -> None:
     st.session_state.setdefault("arena_f2_id", None)
 
 
+def _render_global_fighter_search(repo: Any, side: int) -> None:
+    """Search the canon database and add the selected profile to this session."""
+    query = st.text_input(
+        f"Search database for Fighter {side}",
+        placeholder="Name, alias, or slug",
+        key=f"arena_global_search_{side}",
+    )
+    if not query.strip():
+        return
+
+    try:
+        matches = search_characters_sync(query, limit=5)
+    except Exception as exc:
+        st.warning(f"Database search is unavailable: {exc}")
+        return
+
+    for index, match in enumerate(matches):
+        slug = match.get("slug") or match.get("version_slug")
+        character_name = match.get("character_name")
+        version_name = match.get("version_name")
+        name = (
+            f"{character_name} ({version_name})"
+            if character_name and version_name and character_name != version_name
+            else character_name or version_name or slug or "Unknown"
+        )
+        verse = match.get("verse_name") or "Unknown verse"
+        state = f"✅ {match.get('tier') or 'Enriched'}" if match.get("is_enriched") else "⏳ Click to enrich"
+        label = f"{name} · {verse} · {state}"
+        if slug and st.button(label, key=f"arena_global_pick_{side}_{slug}_{index}", width="stretch"):
+            selected_id = None
+            try:
+                if match.get("is_enriched"):
+                    profile = get_or_process_character_sync(slug)
+                else:
+                    with st.spinner("⚡ AntiAgenda Engine: Extracting feats & computing physics tiers..."):
+                        profile = get_or_process_character_sync(slug)
+                if not profile:
+                    st.warning(f"Could not load {name} from the character database.")
+                else:
+                    character = repo.add_global_character(profile)
+                    selected_id = character.id
+            except Exception as exc:
+                st.error(f"Could not load {name}: {exc}")
+            if selected_id:
+                st.session_state[f"arena_f{side}_id"] = selected_id
+                st.session_state[f"arena_select_f{side}"] = selected_id
+                st.rerun()
+
+
 def render_arena() -> None:
     _init_arena_state()
 
     repo = get_character_repo()
     characters = repo.get_all()
+
+    st.subheader("Add a canon fighter")
+    search_cols = st.columns(2)
+    with search_cols[0]:
+        _render_global_fighter_search(repo, 1)
+    with search_cols[1]:
+        _render_global_fighter_search(repo, 2)
 
     char_by_id = {c.id: c for c in characters}
     f1 = char_by_id.get(st.session_state["arena_f1_id"])
@@ -651,7 +868,7 @@ def render_arena() -> None:
     inject_styles(scale=active_scale)
 
     if not characters:
-        st.info("Loading fighters from LocalStorage — or create at least two fighters first to enter the Arena.")
+        st.info("Search above to add fighters from the Respect Threads database, or create a custom character.")
         return
 
     ids = [c.id for c in characters]
@@ -790,5 +1007,10 @@ def render_arena() -> None:
         if st.session_state.get("arena_match_complete") and st.session_state.get("arena_fight_sim") and f1 and f2:
             _render_post_fight_summary(st.session_state["arena_fight_sim"], f1, f2)
 
+try:
+    from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-render_arena()
+    if get_script_run_ctx() is not None:
+        render_arena()
+except Exception:
+    render_arena()
