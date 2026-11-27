@@ -11,6 +11,7 @@ methods to seamlessly support Streamlit's execution model without event loop con
 import asyncio
 import concurrent.futures
 import logging
+import os
 from typing import Any, Coroutine, Dict, List, Optional, TypeVar, Union
 from uuid import UUID
 
@@ -25,6 +26,7 @@ from src.backend.evaluator.engine import MatchupEvaluator
 from src.backend.models.feat import FeatCategoryEnum
 from src.backend.models.matchup import MatchupResult
 from src.backend.pipeline.enrichment import enrich_character_version
+from src.backend.parser.image_fetcher import is_verified_character_image
 
 logger = logging.getLogger("antiagenda.service")
 
@@ -74,6 +76,18 @@ async def get_or_process_character(
     is_enriched = bool(stats and isinstance(stats, dict) and stats.get("stat_matrix_10"))
 
     if is_enriched and not force_recompute:
+        # Existing cached profiles can have an old Wikipedia image or no image.
+        # Refresh only when both free-tier/provider credentials are configured;
+        # once a verified SerpApi thumbnail is stored, later reads stay cached.
+        if (
+            not is_verified_character_image(record.get("image_url"))
+            and (os.getenv("SERPAPI_API_KEY") or os.getenv("SERP_API_KEY"))
+            and os.getenv("GEMINI_API_KEY")
+        ):
+            await enrich_character_version(version_id=record["id"])
+            refreshed = await get_version_by_id(record["id"])
+            if refreshed:
+                return refreshed
         logger.debug(f"Cache hit for '{slug}': returning pre-computed aggregated_stats.")
         return record
 

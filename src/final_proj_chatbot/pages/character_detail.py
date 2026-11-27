@@ -1,4 +1,5 @@
 from html import escape
+import os
 
 import streamlit as st
 
@@ -20,6 +21,7 @@ from final_proj_chatbot.pages.templates.character_ui import (
 )
 from final_proj_chatbot.routes import CHARACTERS, EDIT, go, selected_character_id
 from final_proj_chatbot.styles.style import inject_styles
+from src.backend.parser.image_fetcher import is_verified_character_image
 
 st.set_page_config(
     page_title="Power Scaling - Character Details ❤️‍🔥❤️‍🔥❤️‍🔥",
@@ -37,6 +39,23 @@ if character is None:
     inject_styles()
     render_not_found()
     st.stop()
+
+# Refresh legacy/missing portraits once when opening a global character profile.
+if (
+    repo.is_global_character(character.id)
+    and character.slug
+    and not is_verified_character_image(character.image)
+    and (os.getenv("SERPAPI_API_KEY") or os.getenv("SERP_API_KEY"))
+    and os.getenv("GEMINI_API_KEY")
+):
+    try:
+        from final_proj_chatbot.service.backend_service import get_or_process_character_sync
+
+        refreshed_profile = get_or_process_character_sync(character.slug)
+        if refreshed_profile:
+            character = repo.add_global_character(refreshed_profile)
+    except Exception as exc:
+        st.caption(f"Portrait refresh unavailable: {exc}")
 
 # Dynamically shift arena spotlight to match character's power tier
 inject_styles(scale=character.tier if character.tier else None)

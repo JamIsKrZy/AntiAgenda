@@ -174,8 +174,8 @@ async def update_version_image(version_id: Union[UUID, str], image: Dict[str, st
         await conn.execute(
             """
             UPDATE character_versions
-            SET image_url = COALESCE(image_url, $1),
-                image_source_url = COALESCE(image_source_url, $2)
+            SET image_url = COALESCE($1, image_url),
+                image_source_url = COALESCE($2, image_source_url)
             WHERE id = $3;
             """,
             image.get("image_url"),
@@ -246,6 +246,30 @@ async def get_enriched_characters(limit: int = 500) -> List[Dict[str, Any]]:
                 record["aggregated_stats"] = json.loads(record["aggregated_stats"])
             results.append(record)
         return results
+
+
+async def get_enriched_characters_needing_images(limit: int = 200) -> List[Dict[str, Any]]:
+    """Find enriched versions that do not yet have a verified image-search thumbnail."""
+    query = """
+        SELECT
+            cv.id AS version_id,
+            cv.version_name,
+            cv.slug AS version_slug,
+            cv.image_url,
+            cv.image_source_url,
+            c.name AS character_name,
+            v.name AS verse_name
+        FROM character_versions cv
+        JOIN characters c ON cv.character_id = c.id
+        JOIN verses v ON c.verse_id = v.id
+        WHERE COALESCE(cv.aggregated_stats->'stat_matrix_10', '{}'::jsonb) != '{}'::jsonb
+          AND (cv.image_url IS NULL OR cv.image_url NOT LIKE 'https://serpapi.com/searches/%')
+        ORDER BY c.name, cv.version_name
+        LIMIT $1;
+    """
+    async with get_db_connection() as conn:
+        rows = await conn.fetch(query, limit)
+        return [dict(row) for row in rows]
 
 
 async def upsert_skeletons_batch(

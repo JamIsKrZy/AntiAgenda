@@ -21,7 +21,10 @@ from src.backend.db.repository import (
 )
 from src.backend.models.feat import CharacterFeatExtractionResult
 from src.backend.parser.llm_parser import LLMFeatParser
-from src.backend.parser.image_fetcher import fetch_character_image
+from src.backend.parser.image_fetcher import (
+    fetch_character_image,
+    is_verified_character_image,
+)
 from src.backend.parser.thread_fetcher import ThreadFetcher
 from src.backend.physics.tiers import CharacterTierResult, classify_character_tier
 from src.backend.pipeline.aggregator import compile_aggregated_stats
@@ -84,10 +87,11 @@ async def enrich_character_version(
                 and isinstance(existing_stats, dict)
                 and existing_stats.get("stat_matrix_10")
             ):
-                if not db_record.get("image_url"):
+                if not is_verified_character_image(db_record.get("image_url")):
                     image = await fetch_character_image(
                         db_record.get("character_name") or db_record.get("version_name", ""),
                         db_record.get("verse_name", ""),
+                        db_record.get("version_name", ""),
                     )
                     if image:
                         await update_version_image(vid, image)
@@ -116,10 +120,11 @@ async def enrich_character_version(
                 merged_masterlist_data.setdefault(k, v)
 
         image = None
-        if not (db_record and db_record.get("image_url")):
+        if not is_verified_character_image((db_record or {}).get("image_url")):
             image = await fetch_character_image(
                 (db_record or {}).get("character_name") or resolved_version_name,
                 (db_record or {}).get("verse_name", ""),
+                resolved_version_name,
             )
 
         # 2. Retrieve thread content
